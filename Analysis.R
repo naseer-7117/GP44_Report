@@ -42,4 +42,61 @@ grades <- grades %>%
                            labels = c("Internet at home",
                                       "No internet at home")))
 cat("\nStudents per group:\n")
+
 print(table(grades$internet, useNA = "ifany"))
+# ---- 3. Descriptive statistics ---------------------------------------
+# Medians and quartiles come first because the test compares medians
+group_summary <- grades %>%
+  group_by(internet) %>%
+  summarise(n = n(),
+            median = median(G3),
+            q1 = quantile(G3, 0.25),
+            q3 = quantile(G3, 0.75),
+            iqr = IQR(G3),
+            mean = round(mean(G3), 2),
+            sd = round(sd(G3), 2),
+            zero_grades = sum(G3 == 0),
+            zero_pct = round(100 * mean(G3 == 0), 1),
+            pass_rate = round(100 * mean(G3 >= 10), 1))  # pass mark is 10
+cat("\nFinal grade (G3) by group:\n")
+print(as.data.frame(group_summary))
+
+# Colours for the two groups (colour-blind safe blue and orange)
+group_colours <- c("Internet at home" = "#2a78d6",
+                   "No internet at home" = "#eb6834")
+
+# ---- 4. Main plot: box plot with jittered points ---------------------
+# The thick line in each box is the group median, the statistic the
+# Wilcoxon test is about; the axes run slightly past 0 and 20
+boxplot_fig <- ggplot(grades, aes(x = internet, y = G3, fill = internet)) +
+  geom_boxplot(width = 0.5, alpha = 0.35, outlier.shape = NA,
+               median.linewidth = 1.6) +
+  geom_jitter(aes(colour = internet), width = 0.15, height = 0,
+              alpha = 0.5, size = 1.6, show.legend = FALSE) +
+  geom_label(data = group_summary,
+             aes(x = internet, y = median, label = paste("Median =", median)),
+             nudge_x = 0.48, size = 3.2, fill = "white",
+             inherit.aes = FALSE) +
+  scale_fill_manual(values = group_colours) +
+  scale_colour_manual(values = group_colours) +
+  scale_x_discrete(labels = paste0(levels(grades$internet), "\n(n = ",
+                                   table(grades$internet), ")"),
+                   expand = expansion(add = c(0.6, 0.8))) +
+  scale_y_continuous(breaks = seq(0, 20, 2),
+                     expand = expansion(mult = c(0.06, 0.06))) +
+  coord_cartesian(ylim = c(-0.5, 20.5)) +
+  labs(title = "Final maths grade (G3) by home internet access",
+       subtitle = paste0("Portuguese secondary students, student-mat.csv",
+                         " (n = ", nrow(grades), ")"),
+       x = "Home internet access",
+       y = "Final grade G3 (points, 0-20 scale)",
+       fill = "Group",
+       caption = paste("Thick line = group median; box = middle 50% of",
+                       "grades (IQR);\nwhiskers reach the furthest grade",
+                       "within 1.5 x IQR; dots = individual students")) +
+  theme_bw(base_size = 13) +
+  theme(legend.position = "right",
+        plot.caption = element_text(hjust = 0),
+        plot.caption.position = "plot")
+ggsave("Figure1_G3_boxplot_by_internet.png", boxplot_fig,
+       width = 7, height = 3.8, dpi = 300)
