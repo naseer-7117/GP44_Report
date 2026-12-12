@@ -100,3 +100,78 @@ boxplot_fig <- ggplot(grades, aes(x = internet, y = G3, fill = internet)) +
         plot.caption.position = "plot")
 ggsave("Figure1_G3_boxplot_by_internet.png", boxplot_fig,
        width = 7, height = 3.8, dpi = 300)
+
+
+# ---- 5. Supplementary plot: histograms with normal curves -----------
+# Each bell curve uses its group's mean and SD; if G3 were normal, the
+# bars would follow the curve. The dashed line marks the group median
+normal_curves <- grades %>%
+  group_by(internet) %>%
+  reframe(x = seq(-1, 21, by = 0.1), y = dnorm(x, mean(G3), sd(G3)))
+
+hist_fig <- ggplot(grades, aes(x = G3, fill = internet)) +
+  geom_histogram(aes(y = after_stat(density)), binwidth = 1,
+                 colour = "white", alpha = 0.8) +
+  geom_line(data = normal_curves,
+            aes(x = x, y = y, linetype = "Normal curve (group mean and SD)"),
+            inherit.aes = FALSE, linewidth = 0.8) +
+  geom_vline(data = group_summary,
+             aes(xintercept = median, linetype = "Group median"),
+             linewidth = 0.7) +
+  facet_wrap(~ internet) +
+  scale_fill_manual(values = group_colours) +
+  scale_linetype_manual(values = c("Normal curve (group mean and SD)" = "solid",
+                                   "Group median" = "dashed")) +
+  scale_x_continuous(breaks = seq(0, 20, 2),
+                     expand = expansion(mult = c(0.02, 0.02))) +
+  coord_cartesian(xlim = c(-1, 21)) +
+  labs(title = "Distribution of final maths grades (G3) by internet access",
+       subtitle = "Bars show proportions; normal grades would follow the bell curve",
+       x = "Final grade G3 (points, 0-20 scale)",
+       y = "Proportion of students (density)",
+       fill = "Group", linetype = NULL) +
+  theme_bw(base_size = 12) +
+  theme(legend.position = "bottom", legend.box = "vertical",
+        legend.margin = margin(0, 0, 0, 0))
+ggsave("Figure2_G3_histogram_by_internet.png", hist_fig,
+       width = 8, height = 5, dpi = 300)
+
+# ---- 6. Normality check: Shapiro-Wilk test for each group ------------
+# Backs up Figure 2; p < 0.05 means the grades are not normal
+yes <- grades$G3[grades$internet == "Internet at home"]
+no <- grades$G3[grades$internet == "No internet at home"]
+cat("\nShapiro-Wilk normality test, internet group:\n")
+print(shapiro.test(yes))
+cat("Shapiro-Wilk normality test, no-internet group:\n")
+print(shapiro.test(no))
+
+# ---- 7. Hypothesis test: Wilcoxon rank-sum test ----------------------
+# G3 is not normal and internet has exactly two independent groups, so
+# the module decision tree leads to wilcox.test(). exact = FALSE because
+# tied grades rule out an exact p-value; conf.int = TRUE adds the
+# Hodges-Lehmann estimate of the shift between the two groups
+wilcox_res <- wilcox.test(G3 ~ internet, data = grades,
+                          alternative = "two.sided", exact = FALSE,
+                          conf.int = TRUE)
+print(wilcox_res)
+
+cat("Difference in medians (internet - no internet):",
+    median(yes) - median(no), "\n")
+cat("Decision at alpha = 0.05:",
+    ifelse(wilcox_res$p.value < 0.05, "reject H0", "do not reject H0"), "\n")
+
+# ---- 8. Effect size r ------------------------------------------------
+# r = |Z| / sqrt(N), with Z taken back from the two-sided p-value;
+# qnorm(p / 2) is always negative, so only the size of Z is used.
+# About 0.1 is a small effect, 0.3 medium and 0.5 large
+z_value <- qnorm(wilcox_res$p.value / 2)
+cat("Z:", round(z_value, 2), "\n")
+cat("Effect size r:", round(abs(z_value) / sqrt(nrow(grades)), 2), "\n")
+
+# ---- 9. Sensitivity check without the zero grades --------------------
+# A zero may mean the student missed the final exam, so the test is run
+# again on students with G3 > 0 to see whether the decision changes
+cat("\nStudents with G3 > 0 per group:\n")
+print(table(filter(grades, G3 > 0)$internet))
+print(wilcox.test(G3 ~ internet, data = filter(grades, G3 > 0),
+                  exact = FALSE))
