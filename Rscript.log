@@ -1,0 +1,38 @@
+Warning message:
+package 'dplyr' was built under R version 4.5.3 
+Warning message:
+package 'ggplot2' was built under R version 4.5.3 
+Rows and columns in the raw data: 395 33 
+
+Missing values per column:
+internet       G3 
+       0        0 
+Grades outside the 0-20 scale: 0 
+Students with a final grade of 0: 38 
+
+Students per group:
+
+   Internet at home No internet at home 
+                329                  66 
+
+Final grade (G3) by group:
+             internet   n median   q1 q3  iqr  mean   sd zero_grades zero_pct pass_rate
+1    Internet at home 329     11 9.00 14 5.00 10.62 4.58          30      9.1      68.4
+2 No internet at home  66     10 7.25 12 4.75  9.41 4.49           8     12.1      60.6
+
+Shapiro-Wilk normality test, internet group:
+
+	Shapiro-Wilk normality test
+
+data:  yes
+W = 0.92853, p-value = 1.878e-11
+
+Shapiro-Wilk normality test, no-internet group:
+
+	Shapiro-Wilk normality test
+
+data:  no
+W = 0.91497, p-value = 0.000247
+
+
+	Wilcoxon rank sum test with continuity correction
