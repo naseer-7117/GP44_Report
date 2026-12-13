@@ -36,3 +36,28 @@ W = 0.91497, p-value = 0.000247
 
 
 	Wilcoxon rank sum test with continuity correction
+
+data:  G3 by internet
+W = 12661, p-value = 0.0324
+alternative hypothesis: true location shift is not equal to 0
+95 percent confidence interval:
+ 3.319924e-05 2.000082e+00
+sample estimates:
+difference in location 
+              1.000026 
+
+Difference in medians (internet - no internet): 1 
+Decision at alpha = 0.05: reject H0 
+Z: -2.14 
+Effect size r: 0.11 
+
+Students with G3 > 0 per group:
+
+   Internet at home No internet at home 
+                299                  58 
+
+	Wilcoxon rank sum test with continuity correction
+
+data:  G3 by internet
+W = 10149, p-value = 0.03896
+alternative hypothesis: true location shift is not equal to 0
